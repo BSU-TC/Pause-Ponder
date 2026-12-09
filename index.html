@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pause &amp; Ponder</title>
 <meta name="description" content="Pause & Ponder with Frog Baby: turn any YouTube video into an interactive lesson that pauses to ask students questions.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -32,7 +35,8 @@ input[type=text],input:not([type]),textarea,select{display:block;width:100%;marg
 textarea{resize:vertical;min-height:84px;line-height:1.45}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .muted{color:var(--muted)}.tiny{font-size:14px;color:var(--muted)}
-.frog{display:block;width:100%;height:auto;object-fit:contain;user-select:none}
+.frog{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;user-select:none}
+.mtop .frog,.rep-head .frog{max-height:120px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -42,7 +46,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.45}
 .top{background:var(--pond);color:#fff}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-block:12px}
 .brand{display:flex;align-items:center;gap:12px}
-.brand .logo{width:52px;height:52px;flex:none;background:#fff;border-radius:50%;padding:3px 6px;display:grid;place-items:center}.brand .logo .frog{height:100%;width:auto}
+.brand .logo{width:50px;height:50px;flex:none}.brand .logo img{display:block;width:50px;height:50px;object-fit:contain}
 .brand b{font-family:'Baloo 2',sans-serif;font-size:27px;line-height:1;display:block}
 .brand small{display:block;font-size:14px;opacity:.85;font-weight:700}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -54,7 +58,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.45}
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <div class="logo" id="logoFrog"></div>
+      <div class="logo"><img src="img/logo.png" width="50" height="50" alt="Frog Baby"></div>
       <div><b>Pause &amp; Ponder</b><small>Interactive video lessons with Frog Baby</small></div>
     </div>
     <nav class="tabs" id="nav" role="tablist">
@@ -273,7 +277,7 @@ function ytId(s){s=String(s||'').trim();if(/^[\w-]{11}$/.test(s))return s;try{co
 /* Frog Baby (character art from img/) */
 const POSE={happy:'happy',think:'think',oops:'oops',wave:'hello',hello:'hello',yay:'yay',note:'note'};
 function frog(mood){return `<img class="frog" src="img/fb-${POSE[mood]||'happy'}.webp" alt="" draggable="false">`}
-$('#logoFrog').innerHTML=frog('hello');
+
 
 /* Link encoding: the lesson lives in the link */
 const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
