@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pause &amp; Ponder</title>
+<meta name="description" content="Pause & Ponder with Frog Baby: turn any YouTube video into an interactive lesson that pauses to ask students questions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, classroom-ready; Frog Baby is the friendly guide
+   IDEA: a pond where the video is the water and each question is a lily pad stop
+   PICTURE: the working video stage itself, with lily pad markers on the timeline
+   COLOUR and TYPE: deep pond green, lily green, sunny orange accent; Baloo 2 + Nunito
+   LAYOUT: video left, pause points right; stacks to one column on phones */
+:root{color-scheme:light;--pond:#1d6b52;--pond2:#134a39;--lily:#7cc95a;--lily2:#e6f6dc;--water:#eef7f2;--paper:#fff;--ink:#183a2f;--muted:#557067;--sun:#ff8a3d;--sun2:#fff0e5;--rose:#ff9fb2;--line:#d3e6dc;--bad:#c4473d;--good:#2b8a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--water);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Baloo 2',Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:28px}h3{font-size:21px}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+.card{background:var(--paper);border-radius:20px;padding:clamp(16px,2.2vw,24px);box-shadow:0 2px 0 var(--line),0 10px 30px -18px rgba(19,74,57,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:2px solid var(--pond);background:#fff;color:var(--pond);font-weight:800;cursor:pointer;text-decoration:none;transition:transform .12s}
+.btn:hover{transform:translateY(-1px)}.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.it:focus-visible,.opt-btn:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn.primary{background:var(--pond);color:#fff}.btn.sun{background:var(--sun);border-color:var(--sun);color:#fff}.btn.danger{color:var(--bad);border-color:var(--bad)}.btn.small{min-height:38px;padding:6px 14px;font-size:15px}.btn.big{min-height:54px;padding:12px 28px;font-size:19px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+label{display:block;font-weight:800;font-size:15px}
+input[type=text],input:not([type]),textarea,select{display:block;width:100%;margin-top:6px;padding:11px 14px;font-size:16px;border:2px solid var(--line);border-radius:14px;background:#fff;font-weight:600}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--muted)}.tiny{font-size:14px;color:var(--muted)}
+.frog{display:block;width:100%;height:auto;object-fit:contain;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pond);color:#fff}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:46px;flex:none}
+.brand b{font-family:'Baloo 2',sans-serif;font-size:27px;line-height:1;display:block}
+.brand small{display:block;font-size:14px;opacity:.85;font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:transparent;color:#fff;font-weight:800;cursor:pointer;opacity:.85}
+.tab[aria-selected=true]{background:#fff;color:var(--pond);opacity:1}
+.banner{background:var(--sun2);border-bottom:2px solid #ffd4b5;color:#7a3a10;font-weight:700;font-size:15px}
+.banner .wrap{padding-block:10px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" id="logoFrog"></div>
+      <div><b>Pause &amp; Ponder</b><small>Interactive video lessons with Frog Baby</small></div>
+    </div>
+    <nav class="tabs" id="nav" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="build">Build a lesson</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="results">Student results</button>
+    </nav>
+  </div>
+</header>
+<div class="banner" id="fileBanner" hidden><div class="wrap">YouTube videos only play when this page is opened from a website address (for example GitHub Pages). Opened as a file on your computer, the video area may stay blank.</div></div>
+
+<style>
+main{padding-block:22px 40px}
+.setup{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:end}
+.urlrow{display:flex;gap:10px;align-items:end}.urlrow label{flex:1}
+.work{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.vid{position:relative;aspect-ratio:16/9;background:var(--pond2);border-radius:16px;overflow:hidden}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#e6f6dc;padding:20px;font-weight:700}
+.ph .frog{width:120px;margin:0 auto 10px}
+.tl{position:relative;height:34px;margin-top:14px;cursor:pointer}
+.tl::before{content:"";position:absolute;left:0;right:0;top:12px;height:10px;border-radius:10px;background:var(--line)}
+.tl-fill{position:absolute;left:0;top:12px;height:10px;border-radius:10px;background:var(--lily);width:0}
+.tl-head{position:absolute;top:6px;width:4px;height:22px;margin-left:-2px;border-radius:3px;background:var(--pond2);left:0}
+.mk{position:absolute;top:3px;width:28px;height:28px;margin-left:-14px;border-radius:50% 50% 50% 8px;border:3px solid #fff;cursor:pointer;padding:0;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.mk-mc,.b-mc{background:var(--pond)}.mk-open,.b-open{background:var(--sun)}.mk-note,.b-note{background:#58a8d6}
+.mk.done{opacity:.55}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+.now{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.err{color:var(--bad);font-weight:700;margin:8px 0 0}
+.side-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.count{background:var(--lily2);color:var(--pond);font-weight:800;border-radius:999px;padding:2px 12px}
+.items{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:520px;overflow:auto}
+.it{width:100%;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center;text-align:left;background:var(--water);border:2px solid transparent;border-radius:14px;padding:10px 12px;cursor:pointer;min-height:48px}
+.it:hover{border-color:var(--lily)}
+.tchip{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{color:#fff;font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.it-q{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.empty{text-align:center;padding:12px 6px;color:var(--muted)}.empty .frog{width:110px;margin:0 auto 8px}
+.ed{display:grid;gap:14px}
+.ed .tin{max-width:110px;display:inline-block;margin:0}
+fieldset{border:2px solid var(--line);border-radius:14px;padding:12px;margin:0}
+legend{font-weight:800;font-size:15px;padding:0 6px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.opt input[type=radio]{width:22px;height:22px;accent-color:var(--good)}
+.opt input:not([type=radio]){margin:0}
+.x{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer;font-weight:800}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin-top:12px}
+.check input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--pond)}
+.check span small{display:block;font-weight:600;color:var(--muted)}
+.warn{background:var(--sun2);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:15px}
+.warn ul{margin:4px 0 0;padding-left:20px}
+.ok{background:var(--lily2);border-radius:14px;padding:10px 14px;margin:12px 0;font-weight:700;color:var(--pond)}
+.link{font-size:14px;min-height:70px;font-family:ui-monospace,Menlo,monospace;font-weight:400;word-break:break-all}
+.samp{display:inline-block;margin-top:6px;font-size:14px;color:var(--muted)}
+@media(max-width:900px){.work,.grid2,.setup{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.urlrow{flex-direction:column;align-items:stretch}}
+</style>
+<main id="teacher" class="wrap">
+  <section id="tab-build">
+    <div class="card setup">
+      <div class="urlrow">
+        <label>YouTube video link<input id="url" placeholder="https://www.youtube.com/watch?v=..."></label>
+        <button class="btn primary" id="loadBtn">Load video</button>
+      </div>
+      <div>
+        <label>Lesson title<input id="title" placeholder="For example: The water cycle"></label>
+        <span class="samp" id="sampNote" hidden>Sample lesson: replace it with your own video and questions.</span>
+      </div>
+    </div>
+
+    <div class="work">
+      <div class="card">
+        <div class="vid" id="tWrap"></div>
+        <p class="err" id="tErr" hidden></p>
+        <div class="tl" id="tTl" title="Click to jump"><div class="tl-fill"></div><div class="mks"></div><div class="tl-head"></div></div>
+        <div class="tbar">
+          <span class="now" id="tNow">0:00 / 0:00</span>
+          <div class="row">
+            <button class="btn small primary" data-add="mc">+ Multiple choice</button>
+            <button class="btn small sun" data-add="open">+ Written answer</button>
+            <button class="btn small" data-add="note">+ Note</button>
+          </div>
+        </div>
+        <p class="tiny">Play the video and pause where you want Frog Baby to stop. Then add a question, and it lands at that moment.</p>
+      </div>
+      <aside class="card" id="side" aria-live="polite"></aside>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Directions and settings</h3>
+        <label style="margin-top:12px">Directions students see before they start<textarea id="instr" placeholder="Watch the video. Frog Baby will pause it to ask you questions."></textarea></label>
+        <label class="check"><input type="checkbox" id="sNoSkip"><span>Prevent skipping ahead<small>Students can rewind, but cannot jump past what they have watched.</small></span></label>
+        <label class="check"><input type="checkbox" id="sFb"><span>Show right or wrong after each answer<small>Also shows your feedback and sample answers.</small></span></label>
+        <label class="check"><input type="checkbox" id="sRetry"><span>Give a second try on multiple choice<small>The score still counts the first try.</small></span></label>
+      </div>
+      <div class="card">
+        <h3>Share with students</h3>
+        <div id="shareMsg"></div>
+        <label>Student link<textarea class="link" id="link" readonly></textarea></label>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="copyBtn">Copy student link</button>
+          <button class="btn sun" id="previewBtn">Preview as student</button>
+        </div>
+        <p class="tiny">Paste the link into Canvas as a page link or assignment. The whole lesson lives inside the link, so no account is needed.</p>
+        <div class="row" style="margin-top:14px">
+          <button class="btn small" id="exportBtn">Save lesson file</button>
+          <label class="btn small" style="font-size:15px">Open lesson file<input type="file" id="importIn" accept=".json" hidden></label>
+          <button class="btn small" id="newBtn">New lesson</button>
+          <button class="btn small" id="sampleBtn">Sample lesson</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style>
+  .drop{display:grid;place-items:center;text-align:center;gap:6px;border:3px dashed var(--lily);border-radius:18px;padding:26px;background:var(--lily2);cursor:pointer;margin-top:14px}
+  .drop.on{background:#d3f0c2}
+  .res{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
+  .res th,.res td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  .res th{background:var(--water);white-space:nowrap}
+  .res td.num,.res th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .yes{color:var(--good);font-weight:800}.no{color:var(--bad);font-weight:800}
+  .qkey{margin:14px 0 0;padding-left:22px;font-size:15px}
+  .scroll{overflow-x:auto}
+  </style>
+  <section id="tab-results" hidden>
+    <div class="card">
+      <h2>Student results</h2>
+      <p class="muted">When students finish, they download a result file. Collect those files (for example from a Canvas assignment), then drop them all here to see everyone in one table.</p>
+      <label class="drop" id="drop"><span style="font-size:19px">Drop result files here, or click to choose</span><span class="tiny">Files end in .json. You can choose many at once.</span><input type="file" id="resIn" accept=".json" multiple hidden></label>
+      <div id="resOut"></div>
+    </div>
+  </section>
+</main>
+
+<style>
+.pbar{background:var(--sun2);border-bottom:2px solid #ffd4b5}
+.pbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-block:8px;font-weight:800;color:#7a3a10}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,4vw,48px);align-items:center}
+.scene{max-width:380px;width:100%;margin:0 auto;padding:10px;background:radial-gradient(closest-side,var(--lily2),transparent);border-radius:50%}
+.scene .frog{width:100%;max-height:420px;object-fit:contain;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.facts{list-style:none;padding:0;margin:16px 0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{background:var(--lily2);color:var(--pond);font-weight:800;border-radius:999px;padding:4px 14px;font-size:15px}
+.instr{font-size:17px;white-space:pre-wrap}
+.nameform{display:grid;gap:12px;max-width:420px;margin-top:8px}
+.watch-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.watch{max-width:960px;margin:0 auto}
+.sstat{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.scene{max-width:320px}}
+</style>
+<div class="pbar" id="previewBar" hidden><div class="wrap"><span>Preview mode: this is what students see. Nothing is saved.</span><button class="btn small" id="backEdit">Back to editor</button></div></div>
+<main id="student" class="wrap" hidden>
+  <section id="sStart" class="card"></section>
+  <section id="sWatch" class="card watch" hidden>
+    <div class="watch-h"><h2 id="sTitle"></h2><span class="count" id="sCount"></span></div>
+    <div class="vid" id="sWrap"></div>
+    <div class="tl" id="sTl" style="cursor:default"><div class="tl-fill"></div><div class="mks"></div><div class="tl-head"></div></div>
+    <div class="sstat"><span class="now" id="sNow">0:00</span><span class="tiny" id="sHint">Press play. Frog Baby will pause the video at each lily pad.</span><button class="btn primary" id="finishBtn" hidden>See my results</button></div>
+  </section>
+  <section id="sDone" hidden></section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(12,46,36,.6);display:grid;place-items:center;padding:16px;z-index:20;overflow:auto}
+.mbox{background:#fff;border-radius:24px;padding:clamp(18px,3vw,28px);width:min(580px,100%);box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+.mtop{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+.say{background:var(--water);border-radius:18px 18px 18px 4px;padding:10px 14px;font-weight:700}
+.mq{font-size:20px;font-weight:800;margin:0 0 12px;white-space:pre-wrap}
+.opts{display:grid;gap:8px}
+.opt-btn{display:block;width:100%;text-align:left;padding:13px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font-weight:700;min-height:48px}
+.opt-btn.sel{border-color:var(--pond);background:var(--lily2)}
+.opt-btn.right{border-color:var(--good);background:#e2f5e8}
+.opt-btn.wrong{border-color:var(--bad);background:#fdecea}
+.opt-btn:disabled{cursor:default}
+.fb{margin-top:12px;border-radius:14px;padding:10px 14px;font-weight:700;white-space:pre-wrap}
+.fb.g{background:#e2f5e8;color:#1f6b3a}.fb.b{background:#fdecea;color:#8f2f27}.fb.n{background:var(--water)}
+.macts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:var(--pond2);color:#fff;font-weight:800;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.rep{max-width:860px;margin:0 auto}
+.rep-head{display:grid;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.stats div{background:var(--water);border-radius:16px;padding:14px}
+.stats b{display:block;font-family:'Baloo 2',sans-serif;font-size:32px;line-height:1;color:var(--pond)}
+.stats span{font-size:14px;font-weight:700;color:var(--muted)}
+.rep-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.rep-list li{border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.rep-list .q{font-weight:800}
+.rep-list .a{margin-top:4px;white-space:pre-wrap}
+.foot{text-align:center;padding:10px 0 30px;font-size:14px;color:var(--muted)}
+.foot a{color:var(--pond);font-weight:800}
+@media(max-width:600px){.rep-head{grid-template-columns:76px minmax(0,1fr)}.mtop{grid-template-columns:64px minmax(0,1fr)}}
+@media print{body{background:#fff}.top,.banner,.pbar,.noprint,.foot,#toast{display:none!important}#sDone{display:block!important}.card{box-shadow:none}.rep-list li{break-inside:avoid}}
+</style>
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mq"></div></div>
+<div id="toast" role="status"></div>
+<footer class="foot" id="foot">Pause &amp; Ponder with Frog Baby · Free for classroom use · <a href="https://buymeacoffee.com/henryyu">Buy me a coffee</a></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const parseT=s=>{s=String(s).trim();if(!s)return null;const p=s.split(':').map(Number);if(p.some(n=>isNaN(n)||n<0))return null;return p.reduce((a,b)=>a*60+b,0)};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TYPE={mc:'Multiple choice',open:'Written answer',note:'Note'};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)}
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+const safeName=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().replace(/\s+/g,'_').slice(0,50)||'lesson';
+function ytId(s){s=String(s||'').trim();if(/^[\w-]{11}$/.test(s))return s;try{const u=new URL(s);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1,12)||null;const v=u.searchParams.get('v');if(v)return v.slice(0,11);const m=u.pathname.match(/\/(embed|shorts|live|v)\/([\w-]{11})/);if(m)return m[2]}catch(e){}return null}
+
+/* Frog Baby (character art from img/) */
+const POSE={happy:'happy',think:'think',oops:'oops',wave:'hello',hello:'hello',yay:'yay',note:'note'};
+function frog(mood){return `<img class="frog" src="img/fb-${POSE[mood]||'happy'}.webp" alt="" draggable="false">`}
+$('#logoFrog').innerHTML=frog('hello');
+
+/* Link encoding: the lesson lives in the link */
+const b64u=b=>{let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=str=>{str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const s=atob(str);const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b};
+async function enc(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));if('CompressionStream' in window){try{const st=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}catch(e){}}return 'b'+b64u(raw)}
+async function dec(code){const kind=code[0];let raw=unb64u(code.slice(1));if(kind==='z'){const st=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));raw=new Uint8Array(await new Response(st).arrayBuffer())}const o=JSON.parse(new TextDecoder().decode(raw));if(!o||!o.video||!Array.isArray(o.items))throw new Error('bad lesson');return o}
+function clean(l){const c=JSON.parse(JSON.stringify(l));delete c.sample;c.items=c.items.map(i=>{if(i.type==='mc'){const keep=i.opts.map((o,k)=>({o:String(o).trim(),k})).filter(x=>x.o);i.ans=Math.max(0,keep.findIndex(x=>x.k===i.ans));i.opts=keep.map(x=>x.o)}return i}).sort((a,b)=>a.t-b.t);return c}
+
+/* YouTube player */
+let ytReady=!!(window.YT&&window.YT.Player);const ytQ=[];
+window.onYouTubeIframeAPIReady=()=>{ytReady=true;ytQ.splice(0).forEach(f=>f())};
+const yts=document.createElement('script');yts.src='https://www.youtube.com/iframe_api';document.body.appendChild(yts);
+function mkPlayer(sel,vid,ev,vars){const w=$(sel);w.innerHTML='<div></div>';return new Promise(res=>{const go=()=>{new YT.Player(w.firstChild,{videoId:vid,width:'100%',height:'100%',playerVars:Object.assign({rel:0,playsinline:1,modestbranding:1},vars||{}),events:{onReady:e=>res(e.target),onStateChange:ev.state||(()=>{}),onError:ev.error||(()=>{})}})};ytReady?go():ytQ.push(go)})}
+function ytMsg(c){return (c===101||c===150)?"This video's owner does not allow it to play on other websites. Try a different video.":c===100?'This video was not found. It may be private or removed.':c===153||c===5?'The video could not start here. Open this page from its website address (for example GitHub Pages).':'This video could not be played. Check the link.'}
+function setTl(sel,t,dur,filled){const tl=$(sel);const pc=x=>dur?Math.min(100,x/dur*100):0;tl.querySelector('.tl-head').style.left=pc(t)+'%';tl.querySelector('.tl-fill').style.width=pc(filled??t)+'%'}
+if(location.protocol==='file:')$('#fileBanner').hidden=false;
+
+/* ---------- Teacher ---------- */
+function sample(){return{v:1,id:uid(),sample:true,title:'Sample: What is a neural network?',instr:'Watch the video. Frog Baby will pause it to ask you questions. Answer each one to keep going.',video:'aircAruvnKk',settings:{noSkip:true,fb:true,retry:false},items:[
+ {id:uid(),t:8,type:'note',text:'Get ready! Listen for the example task this video uses to explain neural networks.'},
+ {id:uid(),t:75,type:'mc',q:'What example task does the video use?',opts:['Recognizing handwritten digits','Translating languages','Playing chess','Predicting the weather'],ans:0,fb:'The video starts with handwritten numbers, like a messy 3.'},
+ {id:uid(),t:240,type:'open',q:'In your own words, what does a "neuron" hold in this video?',model:'A number between 0 and 1.'}]}}
+function blank(){return{v:1,id:uid(),title:'',instr:'Watch the video. Frog Baby will pause it to ask you questions. Answer each one to keep going.',video:'',settings:{noSkip:true,fb:true,retry:false},items:[]}}
+let L=store.get('pp-draft')||sample(), TP=null, tDur=0, editId=null, mode='teacher', delArm=null;
+const PH=`<div class="ph"><div>${frog('wave')}Paste a YouTube link above and press Load video.</div></div>`;
+function save(){store.set('pp-draft',L);shareSoon()}
+function sortItems(){L.items.sort((a,b)=>a.t-b.t)}
+function refreshTeacher(){
+  $('#url').value=L.video?'https://youtu.be/'+L.video:'';$('#title').value=L.title||'';$('#instr').value=L.instr||'';
+  $('#sNoSkip').checked=!!L.settings.noSkip;$('#sFb').checked=!!L.settings.fb;$('#sRetry').checked=!!L.settings.retry;
+  $('#sampNote').hidden=!L.sample;editId=null;renderSide();startTeacherPlayer();shareSoon();
+}
+async function startTeacherPlayer(){
+  $('#tErr').hidden=true;if(TP){try{TP.destroy()}catch(e){}TP=null}tDur=0;drawTl();
+  if(!L.video){$('#tWrap').innerHTML=PH;return}
+  const p=await mkPlayer('#tWrap',L.video,{error:e=>{const m=ytMsg(e.data);$('#tErr').textContent=m;$('#tErr').hidden=false}});
+  TP=p;
+}
+function drawTl(){
+  const d=tDur;$('#tTl .mks').innerHTML=d?L.items.map(i=>`<button class="mk mk-${i.type}" style="left:${Math.min(100,i.t/d*100)}%" data-act="edit" data-id="${i.id}" title="${fmt(i.t)} ${TYPE[i.type]}" aria-label="${TYPE[i.type]} at ${fmt(i.t)}"></button>`).join(''):'';
+}
+setInterval(()=>{if(mode!=='teacher'||!TP||!TP.getCurrentTime)return;try{const t=TP.getCurrentTime()||0,d=TP.getDuration()||0;if(d&&Math.abs(d-tDur)>.5){tDur=d;drawTl()}$('#tNow').textContent=fmt(t)+' / '+fmt(tDur);setTl('#tTl',t,tDur)}catch(e){}},250);
+$('#tTl').addEventListener('click',e=>{const mk=e.target.closest('.mk');if(mk){openEdit(mk.dataset.id);return}if(!TP||!tDur)return;const r=e.currentTarget.getBoundingClientRect();TP.seekTo((e.clientX-r.left)/r.width*tDur,true)});
+function loadVideo(){const id=ytId($('#url').value);if(!id){toast('That does not look like a YouTube link.');return}if(id!==L.video){L.video=id;L.sample=false;$('#sampNote').hidden=true;save()}startTeacherPlayer()}
+$('#loadBtn').onclick=loadVideo;$('#url').addEventListener('keydown',e=>{if(e.key==='Enter')loadVideo()});
+$('#title').oninput=e=>{L.title=e.target.value;save()};$('#instr').oninput=e=>{L.instr=e.target.value;save()};
+$('#sNoSkip').onchange=e=>{L.settings.noSkip=e.target.checked;save()};$('#sFb').onchange=e=>{L.settings.fb=e.target.checked;save()};$('#sRetry').onchange=e=>{L.settings.retry=e.target.checked;save()};
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addItem(b.dataset.add));
+function addItem(type){
+  if(!TP){toast('Load a video first.');return}
+  try{TP.pauseVideo()}catch(e){}
+  const t=Math.round((TP.getCurrentTime()||0)*10)/10;
+  const it={id:uid(),t,type};
+  if(type==='mc')Object.assign(it,{q:'',opts:['','','',''],ans:0,fb:''});
+  if(type==='open')Object.assign(it,{q:'',model:''});
+  if(type==='note')it.text='';
+  L.items.push(it);sortItems();save();drawTl();openEdit(it.id);
+  const f=$('#side textarea');if(f)f.focus();
+}
+function openEdit(id){editId=id;delArm=null;renderSide();const it=L.items.find(i=>i.id===id);if(it&&TP){try{TP.seekTo(it.t,true);TP.pauseVideo()}catch(e){}}}
+function summary(i){return i.type==='note'?i.text:i.q}
+function renderSide(){
+  const s=$('#side');const it=L.items.find(i=>i.id===editId);
+  if(!it){
+    s.innerHTML=`<div class="side-h"><h3>Pause points</h3><span class="count">${L.items.length}</span></div>`+(L.items.length?`<ol class="items">${L.items.map(i=>`<li><button class="it" data-act="edit" data-id="${i.id}"><span class="tchip">${fmt(i.t)}</span><span class="badge b-${i.type}">${TYPE[i.type]}</span><span class="it-q">${esc(summary(i))||'<em>Empty, click to write it</em>'}</span></button></li>`).join('')}</ol>`:`<div class="empty">${frog('think')}<p>No pause points yet. Pause the video where you want Frog Baby to stop, then add a question.</p></div>`);
+    return;
+  }
+  let body='';
+  if(it.type==='note')body=`<label>Message from Frog Baby<textarea data-f="text" placeholder="For example: Look closely at the diagram coming up.">${esc(it.text)}</textarea></label>`;
+  if(it.type==='mc')body=`<label>Question<textarea data-f="q" placeholder="Type your question">${esc(it.q)}</textarea></label>
+    <fieldset><legend>Answer choices (mark the correct one)</legend>${it.opts.map((o,k)=>`<div class="opt"><input type="radio" name="eAns" value="${k}" ${it.ans===k?'checked':''} aria-label="Correct answer ${k+1}"><input data-opt="${k}" value="${esc(o)}" placeholder="Choice ${k+1}"><button class="x" data-act="delOpt" data-k="${k}" aria-label="Remove choice ${k+1}">×</button></div>`).join('')}
+    ${it.opts.length<6?'<button class="btn small" data-act="addOpt">+ Add choice</button>':''}</fieldset>
+    <label>Feedback after they answer (optional)<textarea data-f="fb" placeholder="Explain why the answer is right">${esc(it.fb)}</textarea></label>`;
+  if(it.type==='open')body=`<label>Question<textarea data-f="q" placeholder="Type your question">${esc(it.q)}</textarea></label>
+    <label>Sample answer shown after they submit (optional)<textarea data-f="model">${esc(it.model)}</textarea></label>`;
+  s.innerHTML=`<div class="side-h"><button class="btn small" data-act="back">All pause points</button><span class="badge b-${it.type}">${TYPE[it.type]}</span></div>
+  <div class="ed"><label>Pause at (minutes:seconds)<div class="row" style="margin-top:6px"><input class="tin" id="eT" value="${fmt(it.t)}"><button class="btn small" data-act="nowT">Use current time</button></div></label>${body}
+  <div class="row" style="justify-content:space-between"><button class="btn danger small" data-act="del">${delArm===it.id?'Click again to delete':'Delete'}</button><button class="btn primary" data-act="back">Done</button></div></div>`;
+}
+$('#side').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;const it=L.items.find(i=>i.id===editId);
+  if(a==='edit')return openEdit(b.dataset.id);
+  if(a==='back'){editId=null;renderSide();return}
+  if(!it)return;
+  if(a==='nowT'&&TP){it.t=Math.round((TP.getCurrentTime()||0)*10)/10;sortItems();save();drawTl();$('#eT').value=fmt(it.t)}
+  if(a==='addOpt'){it.opts.push('');save();renderSide()}
+  if(a==='delOpt'){if(it.opts.length<=2){toast('Keep at least two choices.');return}const k=+b.dataset.k;it.opts.splice(k,1);if(it.ans===k)it.ans=0;else if(it.ans>k)it.ans--;save();renderSide()}
+  if(a==='del'){if(delArm!==it.id){delArm=it.id;renderSide();return}L.items=L.items.filter(i=>i!==it);editId=null;save();drawTl();renderSide();toast('Pause point deleted.')}
+});
+$('#side').addEventListener('input',e=>{const it=L.items.find(i=>i.id===editId);if(!it)return;const t=e.target;
+  if(t.dataset.f){it[t.dataset.f]=t.value;save()}else if(t.dataset.opt!=null){it.opts[+t.dataset.opt]=t.value;save()}else if(t.name==='eAns'){it.ans=+t.value;save()}});
+$('#side').addEventListener('change',e=>{if(e.target.id!=='eT')return;const it=L.items.find(i=>i.id===editId);const v=parseT(e.target.value);if(v==null){toast('Use minutes:seconds, like 1:25.');e.target.value=fmt(it.t);return}it.t=v;sortItems();save();drawTl()});
+
+/* Share */
+function problems(){const p=[];if(!L.video)p.push('Add a YouTube video.');if(!String(L.title).trim())p.push('Give the lesson a title.');if(!L.items.length)p.push('Add at least one pause point.');
+  L.items.forEach(i=>{const at=fmt(i.t);if(i.type==='mc'){if(!i.q.trim())p.push(`Multiple choice at ${at}: write the question.`);if(i.opts.filter(o=>o.trim()).length<2)p.push(`Multiple choice at ${at}: add at least two choices.`);else if(!(i.opts[i.ans]||'').trim())p.push(`Multiple choice at ${at}: the choice marked correct is empty.`)}if(i.type==='open'&&!i.q.trim())p.push(`Written answer at ${at}: write the question.`);if(i.type==='note'&&!i.text.trim())p.push(`Note at ${at}: write the message.`)});
+  if(tDur)L.items.forEach(i=>{if(i.t>tDur)p.push(`The pause point at ${fmt(i.t)} is after the video ends.`)});return p}
+let shareT=null,curLink='';
+function shareSoon(){clearTimeout(shareT);shareT=setTimeout(updateShare,350)}
+async function updateShare(){const p=problems();curLink=location.origin+location.pathname+'#lesson='+await enc(clean(L));$('#link').value=curLink;
+  $('#shareMsg').innerHTML=p.length?`<div class="warn"><b>Before you share:</b><ul>${p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:`<div class="ok">Ready to share. ${L.items.length} pause point${L.items.length>1?'s':''}.${curLink.length>8000?' This link is very long; shorter notes help.':''}</div>`}
+$('#copyBtn').onclick=async()=>{await updateShare();try{await navigator.clipboard.writeText(curLink);toast('Student link copied.')}catch(e){$('#link').select();try{document.execCommand('copy');toast('Student link copied.')}catch(x){toast('Select the link and copy it.')}}};
+$('#previewBtn').onclick=()=>{if(!L.video){toast('Load a video first.');return}startStudent(clean(L),true)};
+$('#exportBtn').onclick=()=>download(safeName(L.title)+'_lesson.json',JSON.stringify(L,null,2),'application/json');
+$('#importIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!Array.isArray(o.items))throw 0;o.settings=Object.assign({noSkip:true,fb:true,retry:false},o.settings);o.id=o.id||uid();L=o;save();refreshTeacher();toast('Lesson opened.')}catch(x){toast('That file is not a Pause & Ponder lesson.')}};
+$('#newBtn').onclick=()=>{L=blank();save();refreshTeacher();toast('Started a new lesson.')};
+$('#sampleBtn').onclick=()=>{L=sample();save();refreshTeacher()};
+
+/* Tabs */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));$('#tab-build').hidden=t.dataset.tab!=='build';$('#tab-results').hidden=t.dataset.tab!=='results';if(t.dataset.tab!=='build'&&TP){try{TP.pauseVideo()}catch(e){}}});
+
+/* Results */
+let R=[],resLesson=null;
+async function readResults(files){let ok=0,bad=0;for(const f of files){try{const o=JSON.parse(await f.text());if(o.kind!=='pp-result')throw 0;const k=o.lessonId+'|'+String(o.name).toLowerCase();R=R.filter(r=>r.lessonId+'|'+String(r.name).toLowerCase()!==k);R.push(o);ok++}catch(e){bad++}}
+  renderResults();toast(`${ok} result file${ok===1?'':'s'} added${bad?`, ${bad} skipped`:''}.`)}
+$('#resIn').onchange=e=>{readResults([...e.target.files]);e.target.value=''};
+const drop=$('#drop');['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('on')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('on')}));drop.addEventListener('drop',e=>readResults([...e.dataTransfer.files]));
+function resRows(){const ids=[...new Set(R.map(r=>r.lessonId))];if(!ids.includes(resLesson))resLesson=ids[0];return{ids,rows:R.filter(r=>r.lessonId===resLesson).sort((a,b)=>String(a.name).localeCompare(b.name))}}
+function renderResults(){
+  const out=$('#resOut');if(!R.length){out.innerHTML=`<div class="empty">${frog('think')}<p>No results yet.</p></div>`;return}
+  const {ids,rows}=resRows();const qs=(rows[0].answers||[]).filter(a=>a.type!=='note');
+  const avg=rows.reduce((s,r)=>s+(r.score.total?r.score.correct/r.score.total:0),0)/rows.length;
+  const pick=ids.length>1?`<label style="margin-top:16px">Lesson<select id="resPick">${ids.map(id=>`<option value="${esc(id)}" ${id===resLesson?'selected':''}>${esc(R.find(r=>r.lessonId===id).lessonTitle)}</option>`).join('')}</select></label>`:'';
+  out.innerHTML=`${pick}<div class="row" style="justify-content:space-between;margin-top:16px"><h3>${esc(rows[0].lessonTitle)}</h3><div class="row"><button class="btn small primary" id="csvBtn">Download spreadsheet (.csv)</button><button class="btn small" id="clrBtn">Clear</button></div></div>
+  <p class="muted">${rows.length} student${rows.length>1?'s':''}${rows[0].score.total?` · average ${Math.round(avg*100)}% on multiple choice (first try)`:''}</p>
+  <div class="scroll"><table class="res"><thead><tr><th>Student</th><th>Finished</th><th class="num">Score</th>${qs.map((q,n)=>`<th title="${esc(q.q)}">Q${n+1} <span class="tiny">${fmt(q.t)}</span></th>`).join('')}</tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="num">${esc(r.finished?new Date(r.finished).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}</td><td class="num">${r.score.total?esc(r.score.correct+'/'+r.score.total):''}</td>${qs.map(q=>{const a=(r.answers||[]).find(x=>x.id===q.id);if(!a||a.answer==='')return '<td class="tiny">(no answer)</td>';return `<td>${a.type==='mc'?`<span class="${a.correct?'yes':'no'}">${a.correct?'✓':'✗'}</span> `:''}${esc(a.answer)}</td>`}).join('')}</tr>`).join('')}
+  </tbody></table></div><ol class="qkey">${qs.map(q=>`<li>${esc(q.q)}${q.type==='mc'?` <span class="tiny">(answer: ${esc(q.correctAnswer)})</span>`:''}</li>`).join('')}</ol>`;
+  const rp=$('#resPick');if(rp)rp.onchange=e=>{resLesson=e.target.value;renderResults()};
+  $('#clrBtn').onclick=()=>{R=[];renderResults()};
+  $('#csvBtn').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const head=['Student','Finished','MC correct','MC total',...qs.map((x,n)=>`Q${n+1} ${x.q}`)];
+    const lines=[head.map(q).join(','),...rows.map(r=>[r.name,r.finished?new Date(r.finished).toLocaleString():'',r.score.correct,r.score.total,...qs.map(x=>{const a=(r.answers||[]).find(y=>y.id===x.id);return a?(a.type==='mc'?(a.correct?'[correct] ':'[wrong] '):'')+a.answer:''})].map(q).join(','))];
+    download(safeName(rows[0].lessonTitle)+'_results.csv','﻿'+lines.join('\r\n'),'text/csv')};
+}
+renderResults();
+
+/* ---------- Student ---------- */
+let S=null,SP=null,sDur=0,modalOpen=false,curQ=null;
+const items=()=>S.lesson.items;
+const doneCount=()=>items().filter(i=>S.ans[i.id]).length;
+const progKey=()=>'pp-prog-'+S.lesson.id+'-'+S.name.trim().toLowerCase();
+function saveProg(){if(!S||S.preview||!S.name)return;store.set(progKey(),{ans:S.ans,maxT:S.maxT,started:S.started,finished:S.finished||null})}
+function show(id){['sStart','sWatch','sDone'].forEach(x=>$('#'+x).hidden=x!==id)}
+function startStudent(lesson,preview){
+  mode='student';if(TP){try{TP.pauseVideo()}catch(e){}}
+  lesson.settings=Object.assign({noSkip:true,fb:true,retry:false},lesson.settings);
+  $('#teacher').hidden=true;$('#nav').hidden=true;$('#student').hidden=false;$('#previewBar').hidden=!preview;$('#foot').hidden=!preview;
+  S={lesson,preview,name:'',ans:{},maxT:0,started:null,finished:null};
+  const n=lesson.items.filter(i=>i.type!=='note').length;
+  $('#sStart').innerHTML=`<div class="hero"><div class="scene">${frog('hello')}</div><div>
+    <h1>${esc(lesson.title||'Video lesson')}</h1><p class="instr">${esc(lesson.instr)}</p>
+    <ul class="facts"><li>${n} question${n===1?'':'s'}</li><li>Frog Baby pauses the video</li>${lesson.settings.noSkip?'<li>No skipping ahead</li>':''}</ul>
+    <form class="nameform" id="nameForm"><label>Your name<input id="sName" autocomplete="name" placeholder="First and last name" required></label><button class="btn primary big">Start watching</button></form></div></div>`;
+  show('sStart');window.scrollTo(0,0);
+  $('#nameForm').onsubmit=e=>{e.preventDefault();const nm=$('#sName').value.trim();if(!nm){toast('Type your name first.');return}S.name=nm;
+    const pr=preview?null:store.get(progKey());
+    if(pr){Object.assign(S,{ans:pr.ans||{},maxT:pr.maxT||0,started:pr.started,finished:pr.finished});toast('Welcome back! Picking up where you left off.')}else S.started=new Date().toISOString();
+    if(S.finished&&doneCount()===items().length){finish();return}
+    beginWatch()};
+}
+async function beginWatch(){
+  show('sWatch');$('#sTitle').textContent=S.lesson.title||'Video lesson';updStatus();
+  if(SP){try{SP.destroy()}catch(e){}SP=null}sDur=0;
+  const p=await mkPlayer('#sWrap',S.lesson.video,{state:onSState,error:e=>toast(ytMsg(e.data))},{fs:0,disablekb:S.lesson.settings.noSkip?1:0});
+  SP=p;if(S.maxT>3){try{SP.seekTo(Math.max(0,S.maxT-2),true);SP.pauseVideo()}catch(e){}}
+}
+function drawSTl(){const d=sDur;$('#sTl .mks').innerHTML=d?items().map(i=>`<span class="mk mk-${i.type}${S.ans[i.id]?' done':''}" style="left:${Math.min(100,i.t/d*100)}%;cursor:default"></span>`).join(''):''}
+function updStatus(){const n=items().length,d=doneCount();$('#sCount').textContent=`${d} of ${n} done`;$('#finishBtn').hidden=!canFinish();drawSTl()}
+function canFinish(){return doneCount()===items().length&&(sDur?S.maxT>=sDur-4:false)}
+function nextDue(t){return items().find(i=>!S.ans[i.id]&&i.t<=t+0.15)}
+let lastSave=0;
+setInterval(()=>{if(mode!=='student'||!SP||!SP.getCurrentTime||modalOpen||$('#sWatch').hidden)return;try{
+  const st=SP.getPlayerState(),t=SP.getCurrentTime()||0,d=SP.getDuration()||0;
+  if(d&&Math.abs(d-sDur)>.5){sDur=d;drawSTl()}
+  if(S.lesson.settings.noSkip&&t>S.maxT+1.5){SP.seekTo(S.maxT,true);toast('No skipping ahead! Frog Baby wants you to watch it all.');return}
+  if(st===1)S.maxT=Math.max(S.maxT,t);
+  const due=nextDue(t);if(due&&(st===1||st===2||st===3)){SP.pauseVideo();openQ(due);return}
+  $('#sNow').textContent=fmt(t)+' / '+fmt(sDur);setTl('#sTl',t,sDur,S.maxT);$('#finishBtn').hidden=!canFinish();
+  if(Date.now()-lastSave>5000){lastSave=Date.now();saveProg()}
+}catch(e){}},250);
+function onSState(e){if(e.data===0){if(sDur)S.maxT=Math.max(S.maxT,sDur);const left=items().find(i=>!S.ans[i.id]);if(left)openQ(left);else finish()}}
+$('#finishBtn').onclick=()=>finish();
+
+function openQ(it){modalOpen=true;curQ={it,tries:0,picked:null,first:null,wrong:[],done:false,result:null};renderQ();$('#modal').hidden=false;const f=$('#mbox button,#mbox textarea');if(f)f.focus()}
+function renderQ(){
+  const {it}=curQ,set=S.lesson.settings;let mood='think',say='Pause! Think about this one.',body='',acts='';
+  const rew=`<button class="btn" data-q="rewatch">Rewatch this part</button>`;
+  if(it.type==='note'){mood='note';say='Frog Baby says:';body=`<p class="mq" id="mq">${esc(it.text)}</p>`;acts=`<span></span><button class="btn primary" data-q="cont">Keep watching</button>`}
+  if(it.type==='mc'){
+    const shown=curQ.done&&set.fb;
+    body=`<p class="mq" id="mq">${esc(it.q)}</p><div class="opts">${it.opts.map((o,k)=>{let c='';if(shown&&k===it.ans)c='right';else if(shown&&k===curQ.picked)c='wrong';else if(curQ.wrong.includes(k))c='wrong';else if(k===curQ.picked)c='sel';return `<button class="opt-btn ${c}" data-q="pick" data-k="${k}" ${curQ.done||curQ.wrong.includes(k)?'disabled':''}>${esc(o)}</button>`}).join('')}</div>`;
+    if(curQ.done){
+      if(!set.fb){mood='happy';say='Got it! Your answer is saved.'}
+      else if(curQ.result==='right'){mood='yay';say=curQ.tries>1?'Ribbit! You got it on the second try.':'Ribbit! That is right.'}
+      else{mood='oops';say='Not quite. The right answer is marked in green.'}
+      if(set.fb&&it.fb)body+=`<div class="fb ${curQ.result==='right'?'g':'b'}">${esc(it.fb)}</div>`;
+      acts=`<span></span><button class="btn primary" data-q="cont">Keep watching</button>`;
+    }else{
+      if(curQ.wrong.length){mood='oops';say='Not quite. Try one more time.'}
+      acts=`${rew}<button class="btn primary" data-q="submitMC">Check my answer</button>`;
+    }
+  }
+  if(it.type==='open'){
+    if(curQ.done){mood='yay';say='Thanks! Your answer is saved.';body=`<p class="mq" id="mq">${esc(it.q)}</p><div class="fb n">${esc(S.ans[it.id].answer)}</div>`+(set.fb&&it.model?`<div class="fb g"><b>One possible answer:</b>\n${esc(it.model)}</div>`:'');acts=`<span></span><button class="btn primary" data-q="cont">Keep watching</button>`}
+    else{body=`<p class="mq" id="mq">${esc(it.q)}</p><label for="oa" class="tiny">Your answer</label><textarea id="oa" rows="4"></textarea>`;acts=`${rew}<button class="btn primary" data-q="submitOpen">Submit answer</button>`}
+  }
+  $('#mbox').innerHTML=`<div class="mtop">${frog(mood)}<div class="say">${say}</div></div>${body}<div class="macts">${acts}</div>`;
+}
+$('#mbox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-q]');if(!b||!curQ)return;const a=b.dataset.q,{it}=curQ,set=S.lesson.settings;
+  if(a==='pick'){curQ.picked=+b.dataset.k;renderQ();return}
+  if(a==='submitMC'){if(curQ.picked==null){toast('Pick an answer first.');return}
+    curQ.tries++;if(curQ.first==null)curQ.first=curQ.picked;const ok=curQ.picked===it.ans;
+    if(!ok&&set.fb&&set.retry&&curQ.tries<2){curQ.wrong.push(curQ.picked);curQ.picked=null;renderQ();return}
+    curQ.done=true;curQ.result=ok?'right':'wrong';
+    S.ans[it.id]={type:'mc',answer:it.opts[curQ.first],correct:curQ.first===it.ans,tries:curQ.tries,finalCorrect:ok,at:new Date().toISOString()};
+    saveProg();renderQ();return}
+  if(a==='submitOpen'){const v=$('#oa').value.trim();if(!v){toast('Write your answer first.');return}S.ans[it.id]={type:'open',answer:v,at:new Date().toISOString()};curQ.done=true;saveProg();renderQ();return}
+  if(a==='cont'){if(it.type==='note'&&!S.ans[it.id]){S.ans[it.id]={type:'note',answer:'Seen',at:new Date().toISOString()};saveProg()}closeQ();updStatus();
+    let st=-1;try{st=SP.getPlayerState()}catch(x){}
+    if(st===0){const left=items().find(i=>!S.ans[i.id]);if(left){openQ(left);return}finish();return}
+    try{SP.playVideo()}catch(x){}return}
+  if(a==='rewatch'){const prev=items().filter(i=>i.t<it.t).pop();const to=Math.max(prev?prev.t+0.5:0,it.t-30);closeQ();try{SP.seekTo(to,true);SP.playVideo()}catch(x){}toast('Rewatching from '+fmt(to)+'.')}
+});
+function closeQ(){$('#modal').hidden=true;modalOpen=false;curQ=null}
+
+function resultObj(){const ans=items().map(i=>{const a=S.ans[i.id]||{};return{id:i.id,t:i.t,type:i.type,q:i.type==='note'?i.text:i.q,answer:a.answer??'',correct:i.type==='mc'?!!a.correct:null,tries:a.tries||0,correctAnswer:i.type==='mc'?i.opts[i.ans]:null}});const mc=ans.filter(a=>a.type==='mc');
+  return{kind:'pp-result',v:1,lessonId:S.lesson.id,lessonTitle:S.lesson.title,video:S.lesson.video,name:S.name,started:S.started,finished:S.finished,score:{correct:mc.filter(a=>a.correct).length,total:mc.length},answers:ans}}
+function finish(){
+  closeQ();if(SP){try{SP.destroy()}catch(e){}SP=null}
+  S.finished=S.finished||new Date().toISOString();saveProg();const r=resultObj();const opens=r.answers.filter(a=>a.type==='open').length;
+  const status=a=>a.type==='mc'?(a.correct?'<span class="yes">✓ Correct</span>':a.tries>1&&S.ans[a.id]?.finalCorrect?'<span class="no">Correct on second try</span>':'<span class="no">✗ Not correct</span>'):'';
+  $('#sDone').innerHTML=`<div class="card rep"><div class="rep-head">${frog('yay')}<div><h1>Nice work, ${esc(S.name)}!</h1><p class="muted" style="margin:6px 0 0">You finished <b>${esc(r.lessonTitle)}</b>.</p></div></div>
+  <div class="stats">${r.score.total?`<div><b>${r.score.correct}/${r.score.total}</b><span>multiple choice correct (first try)</span></div>`:''}<div><b>${opens}</b><span>written answer${opens===1?'':'s'}</span></div><div><b style="font-size:22px">${esc(new Date(r.finished).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</b><span>finished</span></div></div>
+  <div class="warn noprint"><b>Turn it in:</b> download your result file and upload it where your teacher asked (for example the Canvas assignment). You can also save a PDF.</div>
+  <div class="row noprint" style="margin-bottom:18px"><button class="btn primary" id="dlRes">Download result file</button><button class="btn sun" id="pdfRes">Save as PDF</button><button class="btn" id="cpRes">Copy my answers</button><button class="btn" id="againRes">Watch again</button>${S.preview?'<button class="btn" id="backRes">Back to editor</button>':''}</div>
+  <h3 style="margin-bottom:10px">My answers</h3><ol class="rep-list">${r.answers.filter(a=>a.type!=='note').map((a,n)=>`<li><div class="row" style="justify-content:space-between"><span class="q">Q${n+1} · ${fmt(a.t)}</span>${status(a)}</div><div class="q" style="font-weight:700;margin-top:4px">${esc(a.q)}</div><div class="a">${a.answer?esc(a.answer):'<span class="tiny">(no answer)</span>'}</div>${a.type==='mc'&&!a.correct&&S.lesson.settings.fb?`<div class="tiny">Correct answer: ${esc(a.correctAnswer)}</div>`:''}</li>`).join('')}</ol></div>`;
+  show('sDone');window.scrollTo(0,0);
+  $('#dlRes').onclick=()=>{download(safeName(S.name)+'_'+safeName(r.lessonTitle)+'.json',JSON.stringify(r,null,2),'application/json');toast('Result file downloaded.')};
+  $('#pdfRes').onclick=()=>window.print();
+  $('#cpRes').onclick=async()=>{const txt=[`${r.lessonTitle}`,`Name: ${r.name}`,`Finished: ${new Date(r.finished).toLocaleString()}`,r.score.total?`Score: ${r.score.correct}/${r.score.total} (first try)`:'',''].concat(r.answers.filter(a=>a.type!=='note').map((a,n)=>`Q${n+1} (${fmt(a.t)}) ${a.q}\nAnswer: ${a.answer}${a.type==='mc'?(a.correct?' [correct]':' [not correct]'):''}`)).filter((x,i)=>x!==''||i===4).join('\n');try{await navigator.clipboard.writeText(txt);toast('Answers copied.')}catch(e){toast('Copy did not work in this browser.')}};
+  $('#againRes').onclick=()=>beginWatch();
+  if(S.preview)$('#backRes').onclick=backToEditor;
+}
+function backToEditor(){closeQ();if(SP){try{SP.destroy()}catch(e){}SP=null}S=null;mode='teacher';$('#student').hidden=true;$('#previewBar').hidden=true;$('#teacher').hidden=false;$('#nav').hidden=false;$('#foot').hidden=false;window.scrollTo(0,0)}
+$('#backEdit').onclick=backToEditor;
+
+/* Start */
+(async()=>{const h=location.hash;
+  if(h.startsWith('#lesson=')){try{startStudent(await dec(h.slice(8)),false)}catch(e){mode='student';$('#teacher').hidden=true;$('#nav').hidden=true;$('#foot').hidden=true;$('#student').hidden=false;$('#sStart').innerHTML=`<div class="empty">${frog('oops')}<h2>This lesson link looks broken</h2><p>Ask your teacher for a new link. Make sure you copied the whole link.</p></div>`}}
+  else refreshTeacher()})();
+}
+</script>
+</body>
+</html>
